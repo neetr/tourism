@@ -1,5 +1,203 @@
-<html>
-  <body>
-    <h1>Tourism project</h1>
-  </body>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>AI for Historical Structure Classification & Tourism Recommendation</title>
+  <meta name="description" content="Capstone 2 - image classification and tourism recommendation project writeup." />
+  <link rel="stylesheet" href="app.css" />
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="logo">🏛️</div>
+      <div>
+        <h1>AI for Historical Structure Classification & Tourism Recommendation</h1>
+        <p class="lead">Image classification for heritage structures (TensorFlow) + exploratory analytics and recommendation engine for tourism.</p>
+      </div>
+    </header>
+
+    <!-- Problem Statement -->
+    <section class="card" aria-labelledby="problem">
+      <h2 id="problem">Problem Statement</h2>
+      <p class="muted">
+        Historical structures preserve cultural heritage and attract tourism. A government agency wants to use machine learning to:
+      </p>
+      <ul>
+        <li>Monitor conditions of historical structures automatically (image-based classification).</li>
+        <li>Understand tourists and recommend places to improve marketing and engagement.</li>
+      </ul>
+    </section>
+
+    <!-- Part 1 -->
+    <section class="card" aria-labelledby="part1">
+      <h2 id="part1">Part 1 — Image Classification (TensorFlow / ResNet50)</h2>
+      <div class="two-col">
+        <div>
+          <h3>Objective</h3>
+          <p class="muted">Predict the category (one of 10 classes) of a structure from an image to support automated monitoring.</p>
+
+          <h3>Dataset</h3>
+          <ul class="muted">
+            <li>Training images + separate test set across 10 categories.</li>
+            <li>Training split further into training / validation.</li>
+          </ul>
+
+          <h3>Model & Training</h3>
+          <ul class="muted">
+            <li>Base model: <strong>ResNet50</strong> (pretrained), with custom dense + dropout layers.</li>
+            <li>Loss: <code>sparse_categorical_crossentropy</code>.</li>
+            <li>Regularization: early stopping + dropout.</li>
+            <li>Training epochs: 50 planned, early stopped at 26 (non-augmented) and 15 (augmented).</li>
+            <li>Also trained on augmented images for improved robustness.</li>
+          </ul>
+        </div>
+
+        <div>
+          <h3>Model Snippet</h3>
+          <pre class="code">
+# CNN architecture
+base_model = tf.keras.applications.ResNet50(
+    input_shape=(224,224,3),
+    include_top=False,
+    weights='imagenet' #Initialize the weights (parameters) using the model that was already trained on ImageNet.
+)
+#Add the layers
+model = models.Sequential([
+    base_model,
+    layers.GlobalAveragePooling2D(), #Flatten- for transfer we use this layer rather than flat layer
+    layers.Dense(128, activation='relu'),
+    layers.Dropout(0.2), # Dropout for regularization
+    layers.Dense(10, activation='softmax')  # 10 classes
+])
+model.compile(optimizer='adam', loss='sparse_categorical_crossentropy', metrics=['accuracy'])
+          </pre>
+
+          <h3>Training Summary</h3>
+         
+          <div class="kpi-row">
+            <div class="kpi">
+              <div class="kpi-text"><strong>Non-augmented Best</strong>
+                <div class="muted">Epoch 21 — val_acc 0.5700, val_loss 1.3712</div>
+              </div>
+              <img src="images/non_augmented_metrics.png" class="kpi-image" alt="Training and validation accuracy/loss curves for non-augmented training." />
+            </div>
+            <div class="kpi">
+              <div class="kpi-text"><strong>Augmented Best</strong>
+                <div class="muted">Epoch 11 — val_acc 0.5083, val_loss 1.4583</div>
+              </div>
+              <img src="images/augmented_metrics.png" class="kpi-image" alt="Training and validation accuracy/loss curves for augmented training." />
+            </div>
+            <div class="kpi">
+              <div class="kpi-text"><strong>Early Stopping</strong>
+                <div class="muted">26 epochs (non-aug.), 15 epochs (aug.)</div>
+              </div>
+            </div>
+          </div>
+         
+
+        </div>
+      </div>
+
+      <h3>Conclusion (Part 1)</h3>
+      <p class="muted">
+        Validation accuracy > Training accuracy and Validation loss < Training loss, indicating strong generalization. Augmentation increased robustness but made training accuracy lower due to higher data variability. Additional data or longer training could further improve performance.
+      </p>
+    </section>
+
+    <!-- Part 2 -->
+    <section class="card" aria-labelledby="part2">
+      <h2 id="part2">Part 2 — Tourism Analytics & Recommendation Engine</h2>
+
+      <div class="two-col">
+        <div>
+          <h3>Objective</h3>
+          <p class="muted">Perform EDA and build recommenders to help tourists discover places of interest and guide tourism marketing.</p>
+
+          <h3>Data Preparation</h3>
+          <ul class="muted">
+            <li>Merged three datasets into a single DataFrame.</li>
+            <li>Cleaned data and removed irrelevant columns.</li>
+            <li>Translated Indonesian text to English (Google Translate) for analysis.</li>
+          </ul>
+
+          <h3>Key Analytics Findings</h3>
+          <table>
+            <thead>
+              <tr><th>Insight</th><th>Summary</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Top rating age group</td><td>Users aged 25–35 provided most ratings</td></tr>
+              <tr><td>Top tourist origin</td><td>Bekasi, Jawa Barat</td></tr>
+              <tr><td>Popular cities</td><td>Bandung, Jakarta, Yogyakarta City</td></tr>
+              <tr><td>Top category by visits</td><td>Amusement Parks</td></tr>
+              <tr><td>Highest-rated category</td><td>Nature preserves</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div>
+          <h3>Recommendations Built</h3>
+          <ul class="muted">
+            <li><strong>Cosine similarity</strong> — collaborative approach on user-place rating matrix (low similarity scores; mostly &lt; 0.4).</li>
+            <li><strong>GenAI recommender</strong> — generative/contextual recommendations using combined dataset; produced category-aware suggestions and often diverged from cosine-based results.</li>
+          </ul>
+
+          <h3>Takeaways</h3>
+          <ul class="muted">
+            <li>Cosine similarity struggled due to sparse overlaps in user ratings.</li>
+            <li>Generative AI gave more thematic recommendations.</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3>Conclusion (Part 2)</h3>
+      <p class="muted">
+        The analytics uncovered clear demographic and location patterns (top cities and categories). The hybrid approach (collaborative + generative) can be used together: collaborative filtering where data overlap exists and GenAI for contextual, category-based suggestions.
+      </p>
+
+      <h3>Charts & Diagrams</h3>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div class="placeholder">
+          Popular Tourist Spots
+          <img src="images/popular_tourist_spots.png" alt="Popular Tourist Spots"/>
+        </div>
+
+        <div class="placeholder">Tourist Spots by City<img src="images/tourist_spots_by_city.png" alt="Tourist Spots by City" style="max-width:70%"/></div>
+        <div class="placeholder">Recommendation Cosine Similarity<img src="images/recommendation_cosine_similarity.png" alt="Recommendation Cosine Similarity"/></div>  
+        <div class="placeholder">Recommendation GenAI<img src="images/recommendation_genai.png" alt="Recommendation GenAI"/></div>
+      </div>
+    </section>
+
+    <!-- Tech Stack & Future -->
+    <section class="card" aria-labelledby="tech">
+      <h2 id="tech">Tech Stack & Future Improvements</h2>
+      <div class="two-col">
+        <div>
+          <h3>Tech Stack</h3>
+          <ul class="muted">
+            <li>Deep Learning: TensorFlow, Keras, ResNet50</li>
+            <li>Data Analysis: Pandas, NumPy</li>
+            <li>Visualization: Matplotlib, Seaborn</li>
+            <li>Recommendation: Cosine Similarity, GenAI</li>
+            <li>Translation: Google Translator API</li>
+          </ul>
+        </div>
+
+        <div>
+          <h3>Future Improvements</h3>
+          <ul class="muted">
+            <li>Increase and diversify the image dataset; fine-tune deeper layers of ResNet50.</li>
+            <li>Combine collaborative and content-based recommenders into a hybrid system.</li>
+            <li>Deploy a web dashboard for real-time monitoring and recommendations.</li>
+            <li>Collect more explicit user feedback to improve collaborative filtering.</li>
+          </ul>
+        </div>
+      </div>
+
+      
+    </section>
+
+  </div>
+</body>
 </html>
